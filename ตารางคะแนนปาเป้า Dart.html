@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ตารางคะแนนปาเป้า Dart</title>
+<meta name="claude:search" content="ตารางบันทึกคะแนนกีฬาปาเป้า (darts) แบบเสมือนจริง กดคะแนนจากเป้าบนหน้าจอ รองรับเกม 301 501 701 901 และ Cricket ผู้เล่น 1 ถึง 20 คน มี Double-in Double-out และปุ่มย้อนกลับ ธีมเข้มสีเขียวเป้าและทองเหลือง">
+<style>
+:root{--bg:#f1eee6;--card:#fff;--fg:#1d231f;--mut:#69706a;--line:#d8d3c4;--acc:#1f7a4d;--accfg:#fff;--hl:#fff3c4;--bad:#c4332b;
+box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--card:#1c2520;--fg:#eef0e8;--mut:#9aa59d;--line:#33403a;--acc:#3fb37a;--accfg:#08140d;--hl:#3a3414;--bad:#ff7b72}}
+:root[data-theme="dark"]{--bg:#121815;--card:#1c2520;--fg:#eef0e8;--mut:#9aa59d;--line:#33403a;--acc:#3fb37a;--accfg:#08140d;--hl:#3a3414;--bad:#ff7b72}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Noto Sans Thai","Sarabun",sans-serif;padding:12px}
+.wrap{max-width:680px;margin:0 auto}
+h1{font-size:22px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:42px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on,button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-weight:600;margin:12px 0 6px}
+.lab:first-child{margin-top:0}
+input[type=text]{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.cnt{font-size:24px;font-weight:700;min-width:44px;text-align:center}
+.hide{display:none}
+#bd{display:block;width:100%;max-width:440px;margin:0 auto;touch-action:manipulation}
+#bd path,#bd circle[data-n]{stroke:#8a8a80;stroke-width:.6;cursor:pointer}
+#bd path:hover,#bd circle[data-n]:hover{filter:brightness(1.35)}
+.cur{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cur b{font-size:20px}
+.big{font-size:40px;font-weight:800;line-height:1;color:var(--acc)}
+.darts{display:flex;gap:8px;margin:10px 0}
+.dt{flex:1;text-align:center;padding:8px 0;border:2px dashed var(--line);border-radius:8px;font-weight:700;min-height:44px}
+.dt.f{border-style:solid;border-color:var(--acc)}
+.msg{color:var(--bad);font-weight:700;min-height:24px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:14px}
+td:first-child,th:first-child{text-align:left}
+tr.c td{background:var(--hl);font-weight:700}
+.rem{font-size:20px;font-weight:800}
+.win{background:var(--acc);color:var(--accfg);text-align:center;border-radius:12px;padding:16px;margin-bottom:12px}
+.win b{font-size:22px;display:block}
+.win button{margin:10px 4px 0}
+.mk{font-size:18px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🎯 ตารางคะแนนปาเป้า</h1>
+
+<div id="setup">
+ <div class="card">
+  <div class="lab">เกม</div>
+  <div class="row" id="modes"></div>
+  <div class="lab">จำนวนผู้เล่น (1–20 คน)</div>
+  <div class="row"><button id="mn" aria-label="ลดผู้เล่น">−</button><span class="cnt" id="cn">2</span><button id="mp" aria-label="เพิ่มผู้เล่น">+</button></div>
+  <div id="opts">
+   <div class="lab">กติกา</div>
+   <div class="row"><button id="od">Double-out</button><button id="oi">Double-in</button></div>
+  </div>
+  <div class="lab">ชื่อผู้เล่น</div>
+  <div class="names" id="names"></div>
+  <p class="row" style="margin-top:14px"><button class="pri" id="go" style="width:100%">เริ่มเกม</button></p>
+ </div>
+ <div class="card" style="color:var(--mut);font-size:14px">
+  <b>กติกาย่อ:</b> 301/501/701/901 ลดคะแนนจากแต้มเริ่มต้นให้ถึง 0 พอดี ถ้าแต้มเกินหรือเหลือ 1 (เมื่อเปิด Double-out) ถือว่า Bust แต้มรอบนั้นไม่นับ ·
+  Double-out: ลูกสุดท้ายต้องเข้าช่อง Double หรือ Bull ใน (50) · Double-in: ต้องเริ่มด้วย Double ก่อนแต้มจึงเริ่มนับ ·
+  Cricket: ปิดเลข 20–15 และ Bull ให้ครบ (ครบ 3 ขีด) ลูกที่เกินจะได้แต้มถ้ายังมีคนไม่ปิดเลขนั้น คนปิดครบและแต้มไม่น้อยกว่าทุกคนชนะ · แต่ละรอบปาคนละ 3 ดอก
+ </div>
+</div>
+
+<div id="game" class="hide">
+ <div id="winb"></div>
+ <div class="card">
+  <div class="cur"><div><div style="color:var(--mut);font-size:14px" id="ginfo"></div><b id="cname"></b></div><div class="big" id="cbig"></div></div>
+  <div class="darts" id="darts"></div>
+  <div class="msg" id="msg"></div>
+  <svg id="bd" viewBox="-205 -205 410 410" role="img" aria-label="เป้าปาเสมือน กดเพื่อบันทึกคะแนน"></svg>
+  <div class="row" style="margin-top:12px">
+   <button id="bu">↩ ย้อนกลับ</button><button id="bm">พลาด (0)</button><button class="pri" id="bn" style="flex:1">ผู้เล่นถัดไป</button>
+  </div>
+ </div>
+ <div class="card tw" id="sb"></div>
+ <div class="row"><button id="bx">กลับไปตั้งค่า</button></div>
+</div>
+</div>
+
+<script>
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const CR=[20,19,18,17,16,15,25];
+const $=id=>document.getElementById(id);
+let S=null,hist=[],sure=false;
+const T={mode:'501',n:2,names:[],dout:true,din:false};
+
+function pt(r,a){a=a*Math.PI/180;return[(r*Math.sin(a)).toFixed(2),(-r*Math.cos(a)).toFixed(2)]}
+function sector(r1,r2,a1,a2){return`M${pt(r2,a1)}A${r2} ${r2} 0 0 1 ${pt(r2,a2)}L${pt(r1,a2)}A${r1} ${r1} 0 0 0 ${pt(r1,a1)}Z`}
+function drawBoard(){
+ let h='<circle r="200" fill="#111"/>';
+ ORDER.forEach((n,i)=>{
+  const c=i*18,a1=c-9,a2=c+9,e=i%2===0,s=e?'#1b1b1b':'#efe3c2',r=e?'#d62d2d':'#1f9d55';
+  const g=(r1,r2,f,m)=>`<path d="${sector(r1,r2,a1,a2)}" fill="${f}" data-n="${n}" data-m="${m}"/>`;
+  h+=g(15.9,99,s,1)+g(99,107,r,3)+g(107,162,s,1)+g(162,170,r,2);
+  const[x,y]=pt(186,c);
+  h+=`<text x="${x}" y="${y}" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central" pointer-events="none">${n}</text>`;
+ });
+ h+='<circle r="15.9" fill="#1f9d55" data-n="25" data-m="1"/><circle r="6.35" fill="#d62d2d" data-n="25" data-m="2"/>';
+ $('bd').innerHTML=h;
+}
+const lab=d=>d.n===0?'พลาด':d.n===25?(d.m===2?'Bull 50':'25'):['','S','D','T'][d.m]+d.n;
+
+/* ---------- setup ---------- */
+function setupUI(){
+ $('modes').innerHTML=['301','501','701','901','cricket'].map(m=>`<button data-m="${m}" class="${T.mode===m?'on':''}">${m==='cricket'?'Cricket':m}</button>`).join('');
+ $('cn').textContent=T.n;
+ $('opts').classList.toggle('hide',T.mode==='cricket');
+ $('od').className=T.dout?'on':'';$('oi').className=T.din?'on':'';
+ $('od').textContent='Double-out '+(T.dout?'✓':'');$('oi').textContent='Double-in '+(T.din?'✓':'');
+ let h='';
+ for(let i=0;i<T.n;i++)h+=`<input type="text" data-i="${i}" maxlength="20" placeholder="ผู้เล่น ${i+1}" aria-label="ชื่อผู้เล่น ${i+1}" value="${(T.names[i]||'').replace(/"/g,'&quot;')}">`;
+ $('names').innerHTML=h;
+}
+$('modes').onclick=e=>{const m=e.target.dataset.m;if(m){T.mode=m;setupUI()}};
+$('mn').onclick=()=>{if(T.n>1){T.n--;setupUI()}};
+$('mp').onclick=()=>{if(T.n<20){T.n++;setupUI()}};
+$('od').onclick=()=>{T.dout=!T.dout;setupUI()};
+$('oi').onclick=()=>{T.din=!T.din;setupUI()};
+$('names').oninput=e=>{T.names[e.target.dataset.i]=e.target.value};
+
+/* ---------- game ---------- */
+$('go').onclick=()=>{
+ const x=T.mode!=='cricket';
+ S={mode:T.mode,x,dout:T.dout,din:T.din,cur:0,turn:[],win:null,msg:'',
+  players:Array.from({length:T.n},(_,i)=>{const s=x?+T.mode:0;
+   return{nm:(T.names[i]||'').trim()||'ผู้เล่น '+(i+1),rem:s,tr:s,in:!(x&&T.din),d:0,last:0,marks:{15:0,16:0,17:0,18:0,19:0,20:0,25:0},pts:0}})};
+ hist=[];$('setup').classList.add('hide');$('game').classList.remove('hide');render();
+};
+$('bx').onclick=()=>{
+ if(!sure){sure=true;$('bx').textContent='แตะอีกครั้งเพื่อยืนยัน (คะแนนจะหายไป)';return}
+ sure=false;$('bx').textContent='กลับไปตั้งค่า';$('game').classList.add('hide');$('setup').classList.remove('hide');
+};
+
+function hit(n,m){
+ if(S.win!==null||S.turn.length>=3||S.msg)return;
+ hist.push(JSON.stringify(S));
+ const p=S.players[S.cur];S.turn.push({n,m});
+ if(S.x){
+  let v=n*m;
+  if(!p.in){if(m===2)p.in=true;else v=0}
+  const r=p.rem-v;
+  if(r<0||(S.dout&&r===1)||(r===0&&S.dout&&m!==2)){S.msg='Bust! แต้มรอบนี้ไม่นับ';p.rem=p.tr}
+  else{p.rem=r;if(r===0)S.win=S.cur}
+ }else if(n>=15){
+  let k=m;
+  while(k--){if(p.marks[n]<3)p.marks[n]++;else if(S.players.some(q=>q.marks[n]<3))p.pts+=n}
+  const all=CR.every(c=>p.marks[c]>=3);
+  if(all&&S.players.every((q,i)=>i===S.cur||q.pts<=p.pts))S.win=S.cur;
+ }
+ render();
+}
+function next(){
+ if(S.win!==null)return;
+ hist.push(JSON.stringify(S));
+ const p=S.players[S.cur];
+ p.d+=S.turn.length;
+ if(S.x){p.last=p.tr-p.rem}
+ S.turn=[];S.msg='';S.cur=(S.cur+1)%S.players.length;
+ const q=S.players[S.cur];q.tr=q.rem;render();
+}
+function undo(){if(hist.length){S=JSON.parse(hist.pop());render()}}
+$('bd').onclick=e=>{const t=e.target;if(t.dataset&&t.dataset.n)hit(+t.dataset.n,+t.dataset.m)};
+$('bm').onclick=()=>hit(0,0);
+$('bn').onclick=next;
+$('bu').onclick=undo;
+
+function render(){
+ const p=S.players[S.cur],done=S.turn.length>=3||!!S.msg;
+ $('ginfo').textContent=(S.x?S.mode+(S.dout?' · Double-out':'')+(S.din?' · Double-in':''):'Cricket')+' · ดอกที่ '+Math.min(S.turn.length+1,3)+'/3';
+ $('cname').textContent=p.nm;
+ $('cbig').textContent=S.x?p.rem:p.pts+' แต้ม';
+ $('darts').innerHTML=[0,1,2].map(i=>{const d=S.turn[i];return`<div class="dt ${d?'f':''}">${d?lab(d):'–'}</div>`}).join('');
+ $('msg').textContent=S.msg||(S.x&&!p.in?'ต้องเริ่มด้วย Double ก่อน':'');
+ $('bn').disabled=S.win!==null;$('bn').className=done&&S.win===null?'pri':'';
+ $('bn').style.flex='1';
+ $('bu').disabled=!hist.length;
+ const w=S.win;
+ $('winb').innerHTML=w===null?'':`<div class="win"><b>🏆 ${S.players[w].nm} ชนะ!</b>${S.x?'ปิดเกมด้วยการปา '+(S.players[w].d+S.turn.length)+' ดอก':'ปิดครบทุกเลขด้วยแต้ม '+S.players[w].pts}<br><button class="pri" id="again" style="background:var(--card);color:var(--fg)">เล่นใหม่ (ผู้เล่นเดิม)</button></div>`;
+ if(w!==null)$('again').onclick=()=>$('go').click();
+ let h;
+ if(S.x){
+  const start=+S.mode;
+  h='<table><tr><th>ผู้เล่น</th><th>คงเหลือ</th><th>เฉลี่ย/3ดอก</th><th>รอบล่าสุด</th><th>ดอก</th></tr>'+
+  S.players.map((q,i)=>{const d=q.d+(i===S.cur?S.turn.length:0),av=d?((start-q.rem)/d*3).toFixed(1):'–';
+   return`<tr class="${i===S.cur?'c':''}"><td>${q.nm}</td><td class="rem">${q.rem}</td><td>${av}</td><td>${q.last}</td><td>${d}</td></tr>`}).join('')+'</table>';
+ }else{
+  const sy=['·','/','✕','⊗'];
+  h='<table><tr><th>ผู้เล่น</th>'+CR.map(c=>`<th>${c===25?'B':c}</th>`).join('')+'<th>แต้ม</th></tr>'+
+  S.players.map((q,i)=>`<tr class="${i===S.cur?'c':''}"><td>${q.nm}</td>${CR.map(c=>`<td class="mk">${sy[Math.min(q.marks[c],3)]}</td>`).join('')}<td class="rem">${q.pts}</td></tr>`).join('')+'</table>';
+ }
+ $('sb').innerHTML=h;
+ const cr=$('sb').querySelector('tr.c');if(cr&&S.players.length>6)cr.scrollIntoView({block:'nearest'});
+}
+
+drawBoard();setupUI();
+</script>
+</body>
+</html>
